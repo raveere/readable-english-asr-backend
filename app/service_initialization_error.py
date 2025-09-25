@@ -1,0 +1,2 @@
+class ServiceInitializationError(Exception):
+    pass

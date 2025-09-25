@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASR WebSocket Test Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        .controls {
+            padding: 20px;
+            border-right: 1px solid #eee;
+        }
+
+        .output {
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+        }
+
+        .section h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input, select, textarea, button {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #2980b9;
+        }
+
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .btn-success { background: #27ae60; }
+        .btn-success:hover:not(:disabled) { background: #229954; }
+
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover:not(:disabled) { background: #c0392b; }
+
+        .btn-warning { background: #f39c12; }
+        .btn-warning:hover:not(:disabled) { background: #e67e22; }
+
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .status.connected { background: #d5f4e6; color: #27ae60; }
+        .status.disconnected { background: #fadbd8; color: #e74c3c; }
+        .status.connecting { background: #fef9e7; color: #f39c12; }
+
+        .log {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .results {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            min-height: 150px;
+        }
+
+        .result-item {
+            padding: 8px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            border-left: 4px solid #3498db;
+            background: #f8f9fa;
+        }
+
+        .result-item.final {
+            border-left-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .result-meta {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .progress {
+            width: 100%;
+            height: 6px;
+            background: #ecf0f1;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #3498db;
+            transition: width 0.3s ease;
+        }
+
+        .recording-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #e74c3c;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .hidden { display: none; }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .preset-btn {
+            padding: 6px 10px;
+            font-size: 12px;
+            background: #95a5a6;
+        }
+
+        .preset-btn:hover { background: #7f8c8d; }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                border-right: none;
+                border-bottom: 1px solid #eee;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ASR WebSocket Test Client</h1>
+            <p>Test the Speech-to-Text WebSocket API with real-time audio processing</p>
+        </div>
+
+        <div class="content">
+            <div class="controls">
+                <!-- Connection Section -->
+                <div class="section">
+                    <h3>Connection</h3>
+                    <div class="form-group">
+                        <label for="serverUrl">Server URL:</label>
+                        <input type="text" id="serverUrl" value="ws://localhost:8000/ws/asr">
+                    </div>
+                    <div class="form-group">
+                        <button id="connectBtn" onclick="toggleConnection()">Connect</button>
+                    </div>
+                    <div id="connectionStatus" class="status disconnected">Disconnected</div>
+                </div>
+
+                <!-- Session Configuration -->
+                <div class="section">
+                    <h3>Session Configuration</h3>
+
+                    <div class="preset-buttons">
+                        <button class="preset-btn" onclick="loadPreset('decode')">Decode</button>
+                        <button class="preset-btn" onclick="loadPreset('vocabulary')">Vocabulary</button>
+                        <button class="preset-btn" onclick="loadPreset('fluency')">Fluency</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mode">Recognition Mode:</label>
+                        <select id="mode">
+                            <option value="decode">Decode</option>
+                            <option value="vocabulary">Vocabulary</option>
+                            <option value="fluency">Fluency</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expectedContent">Expected Content (one per line):</label>
+                        <textarea id="expectedContent" rows="4" placeholder="hello&#10;world&#10;test"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="userId">User ID (optional):</label>
+                        <input type="text" id="userId" placeholder="test-user">
+                    </div>
+
+                    <div class="form-group">
+                        <button id="createSessionBtn" onclick="createSession()" disabled>Create Session</button>
+                    </div>
+                </div>
+
+                <!-- Audio Controls -->
+                <div class="section">
+                    <h3>Audio Controls</h3>
+
+                    <div class="form-group">
+                        <button id="recordBtn" onclick="toggleRecording()" disabled>Start Recording</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="audioFile">Or Upload Audio File:</label>
+                        <input type="file" id="audioFile" accept="audio/*" onchange="handleFileUpload(event)">
+                    </div>
+
+                    <div class="form-group">
+                        <button id="endUtteranceBtn" onclick="endUtterance()" disabled>End Utterance</button>
+                    </div>
+
+                    <div class="form-group">
+                        <button id="resetBtn" onclick="resetSession()" class="btn-warning">Reset Session</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="output">
+                <!-- Session Info -->
+                <div class="section">
+                    <h3>Session Status</h3>
+                    <div id="sessionInfo">
+                        <p>Session ID: <span id="sessionId">-</span></p>
+                        <p>Mode: <span id="sessionMode">-</span></p>
+                        <p>State: <span id="sessionState">-</span></p>
+                        <div class="progress">
+                            <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+                        </div>
+                        <p>Progress: <span id="progressText">0%</span></p>
+                    </div>
+                </div>
+
+                <!-- Recognition Results -->
+                <div class="section">
+                    <h3>Recognition Results</h3>
+                    <div id="results" class="results">
+                        <p style="color: #666; font-style: italic;">Results will appear here...</p>
+                    </div>
+                </div>
+
+                <!-- Raw Messages Log -->
+                <div class="section">
+                    <h3>Raw Messages & Errors</h3>
+                    <div id="messageLog" class="log">Ready to connect...\n</div>
+                    <button onclick="clearLog()" style="margin-top: 10px; width: auto; padding: 5px 15px;">Clear Log</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        let ws = null;
+        let isConnected = false;
+        let sessionId = null;
+        let audioContext = null;
+        let scriptProcessor = null;
+        let mediaStream = null;
+        let isRecording = false;
+
+        // Preset configurations
+        const presets = {
+            decode: {
+                mode: 'decode',
+                content: 'hello\nworld\ntest\ngood\nmorning'
+            },
+            vocabulary: {
+                mode: 'vocabulary',
+                content: 'hello world\ngood morning\nhow are you\nthank you\nplease help me'
+            },
+            fluency: {
+                mode: 'fluency',
+                content: 'The quick brown fox jumps over the lazy dog.\nPeter Piper picked a peck of pickled peppers.\nShe sells seashells by the seashore.'
+            }
+        };
+
+        // Load preset configuration
+        function loadPreset(type) {
+            const preset = presets[type];
+            document.getElementById('mode').value = preset.mode;
+            document.getElementById('expectedContent').value = preset.content;
+            log(`Loaded ${type} preset`);
+        }
+
+        // Initialize with decode preset
+        loadPreset('decode');
+
+        // Connection management
+        function toggleConnection() {
+            if (isConnected) {
+                disconnect();
+            } else {
+                connect();
+            }
+        }
+
+        function connect() {
+            const serverUrl = document.getElementById('serverUrl').value;
+
+            try {
+                updateConnectionStatus('connecting', 'Connecting...');
+                log(`Connecting to ${serverUrl}`);
+
+                ws = new WebSocket(serverUrl);
+
+                ws.onopen = function(event) {
+                    isConnected = true;
+                    updateConnectionStatus('connected', 'Connected');
+                    updateButtons();
+                    log('WebSocket connected successfully');
+                };
+
+                ws.onmessage = function(event) {
+                    handleMessage(event.data);
+                };
+
+                ws.onclose = function(event) {
+                    isConnected = false;
+                    sessionId = null;
+                    updateConnectionStatus('disconnected', 'Disconnected');
+                    updateButtons();
+                    log(`WebSocket closed: ${event.code} ${event.reason}`);
+                };
+
+                ws.onerror = function(error) {
+                    log(`WebSocket error: ${error}`);
+                    updateConnectionStatus('disconnected', 'Connection Error');
+                };
+
+            } catch (error) {
+                log(`Connection failed: ${error.message}`);
+                updateConnectionStatus('disconnected', 'Connection Failed');
+            }
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            if (isRecording) {
+                stopRecording();
+            }
+        }
+
+        function updateConnectionStatus(status, message) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.className = `status ${status}`;
+            statusEl.textContent = message;
+        }
+
+        // Session management
+        function createSession() {
+            if (!isConnected) {
+                log('Not connected to server');
+                return;
+            }
+
+            const mode = document.getElementById('mode').value;
+            const contentText = document.getElementById('expectedContent').value;
+            const userId = document.getElementById('userId').value;
+
+            const expectedContent = contentText.split('\n')
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+
+            if (expectedContent.length === 0) {
+                log('Expected content cannot be empty');
+                return;
+            }
+
+            const config = {
+                mode: mode,
+                expected_content: expectedContent,
+                user_id: userId || null,
+                metadata: {
+                    client: 'test-client',
+                    timestamp: new Date().toISOString()
+                }
+            };
+
+            log(`Sending session configuration: ${JSON.stringify(config, null, 2)}`);
+            ws.send(JSON.stringify(config));
+        }
+
+        function resetSession() {
+            sessionId = null;
+            document.getElementById('sessionId').textContent = '-';
+            document.getElementById('sessionMode').textContent = '-';
+            document.getElementById('sessionState').textContent = '-';
+            updateProgress(0);
+            clearResults();
+            updateButtons();
+            log('Session reset');
+        }
+
+        // Audio recording with PCM
+        async function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+
+        async function startRecording() {
+            try {
+                // Get user media with specific constraints for PCM
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        sampleRate: 16000,
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true
+                    }
+                });
+
+                // Create audio context with 16kHz sample rate for PCM
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: 16000
+                });
+
+                const source = audioContext.createMediaStreamSource(mediaStream);
+
+                // Create script processor for PCM data extraction
+                scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                scriptProcessor.onaudioprocess = function(event) {
+                    if (!isRecording) return;
+
+                    const inputBuffer = event.inputBuffer;
+                    const inputData = inputBuffer.getChannelData(0);
+
+                    // Convert float32 PCM to int16 PCM
+                    const int16Buffer = new Int16Array(inputData.length);
+                    for (let i = 0; i < inputData.length; i++) {
+                        // Clamp to [-1, 1] and convert to 16-bit
+                        const clampedSample = Math.max(-1, Math.min(1, inputData[i]));
+                        int16Buffer[i] = clampedSample * 32767;
+                    }
+
+                    // Send PCM data to server
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        const buffer = int16Buffer.buffer;
+                        ws.send(buffer);
+                        log(`Sent PCM chunk: ${buffer.byteLength} bytes (${int16Buffer.length} samples)`);
+                    }
+                };
+
+                // Connect audio nodes
+                source.connect(scriptProcessor);
+                scriptProcessor.connect(audioContext.destination);
+
+                isRecording = true;
+                updateButtons();
+                log('PCM recording started (16kHz, 16-bit, mono)');
+
+            } catch (error) {
+                log(`Recording error: ${error.message}`);
+            }
+        }
+
+        function stopRecording() {
+            if (scriptProcessor) {
+                scriptProcessor.disconnect();
+                scriptProcessor = null;
+            }
+
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+
+            isRecording = false;
+            updateButtons();
+            log('PCM recording stopped');
+        }
+
+        // File upload
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!sessionId) {
+                log('Create a session first before uploading audio');
+                return;
+            }
+
+            log(`Uploading file: ${file.name} (${file.size} bytes)`);
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(e.target.result);
+                    log(`Sent audio file: ${e.target.result.byteLength} bytes`);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Control messages
+        function endUtterance() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const message = { type: 'end_utterance' };
+                ws.send(JSON.stringify(message));
+                log(`Sent: ${JSON.stringify(message)}`);
+            }
+        }
+
+        // Message handling
+        function handleMessage(data) {
+            log(`Received: ${data}`);
+
+            try {
+                const message = JSON.parse(data);
+
+                switch (message.type) {
+                    case 'session_created':
+                        handleSessionCreated(message);
+                        break;
+                    case 'partial_result':
+                        handlePartialResult(message);
+                        break;
+                    case 'final_result':
+                        handleFinalResult(message);
+                        break;
+                    case 'processing_status':
+                        handleProcessingStatus(message);
+                        break;
+                    case 'session_error':
+                        handleError(message);
+                        break;
+                    case 'heartbeat_ack':
+                        log('Heartbeat acknowledged');
+                        break;
+                    default:
+                        log(`Unknown message type: ${message.type}`);
+                }
+            } catch (error) {
+                log(`Failed to parse message: ${error.message}`);
+            }
+        }
+
+        function handleSessionCreated(message) {
+            sessionId = message.session_id;
+            document.getElementById('sessionId').textContent = sessionId;
+            document.getElementById('sessionMode').textContent = message.mode;
+            document.getElementById('sessionState').textContent = message.status;
+            updateButtons();
+            log(`Session created: ${sessionId}`);
+        }
+
+        function handlePartialResult(message) {
+            addResult(message.result, false);
+            if (message.session_progress !== undefined) {
+                updateProgress(message.session_progress);
+            }
+        }
+
+        function handleFinalResult(message) {
+            addResult(message.result, true);
+            if (message.session_progress !== undefined) {
+                updateProgress(message.session_progress);
+            }
+        }
+
+        function handleProcessingStatus(message) {
+            log(`Processing status: ${message.status}`);
+            if (message.progress !== undefined) {
+                updateProgress(message.progress);
+            }
+            if (message.current_item) {
+                log(`Current item: ${message.current_item}`);
+            }
+        }
+
+        function handleError(message) {
+            log(`ERROR: ${message.error.code} - ${message.error.message}`);
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'result-item';
+            errorDiv.style.borderLeftColor = '#e74c3c';
+            errorDiv.style.background = '#fadbd8';
+            errorDiv.innerHTML = `
+                <strong>Error:</strong> ${message.error.message}
+                <div class="result-meta">Code: ${message.error.code}</div>
+            `;
+            document.getElementById('results').appendChild(errorDiv);
+        }
+
+        // UI updates
+        function updateButtons() {
+            document.getElementById('connectBtn').textContent = isConnected ? 'Disconnect' : 'Connect';
+            document.getElementById('connectBtn').className = isConnected ? 'btn-danger' : '';
+
+            document.getElementById('createSessionBtn').disabled = !isConnected;
+            document.getElementById('recordBtn').disabled = !isConnected || !sessionId;
+            document.getElementById('endUtteranceBtn').disabled = !isConnected || !sessionId;
+
+            const recordBtn = document.getElementById('recordBtn');
+            if (isRecording) {
+                recordBtn.innerHTML = '<span class="recording-indicator"></span>Stop Recording';
+                recordBtn.className = 'btn-danger';
+            } else {
+                recordBtn.innerHTML = 'Start Recording';
+                recordBtn.className = '';
+            }
+        }
+
+        function addResult(result, isFinal) {
+            const resultsContainer = document.getElementById('results');
+
+            // Clear placeholder text
+            if (resultsContainer.children.length === 1 && resultsContainer.children[0].tagName === 'P') {
+                resultsContainer.innerHTML = '';
+            }
+
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result-item ${isFinal ? 'final' : ''}`;
+
+            const confidence = result.confidence ? (result.confidence * 100).toFixed(1) : 'N/A';
+            const timestamp = new Date().toLocaleTimeString();
+
+            resultDiv.innerHTML = `
+                <div><strong>${isFinal ? 'Final' : 'Partial'}:</strong> "${result.text}"</div>
+                <div class="result-meta">
+                    Confidence: ${confidence}% |
+                    Time: ${timestamp} |
+                    Chunk: ${result.chunk_index || 'N/A'}
+                </div>
+            `;
+
+            resultsContainer.appendChild(resultDiv);
+            resultsContainer.scrollTop = resultsContainer.scrollHeight;
+        }
+
+        function updateProgress(percentage) {
+            document.getElementById('progressBar').style.width = `${percentage}%`;
+            document.getElementById('progressText').textContent = `${percentage.toFixed(1)}%`;
+        }
+
+        function clearResults() {
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = '<p style="color: #666; font-style: italic;">Results will appear here...</p>';
+        }
+
+        function log(message) {
+            const logEl = document.getElementById('messageLog');
+            const timestamp = new Date().toLocaleTimeString();
+            logEl.textContent += `[${timestamp}] ${message}\n`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('messageLog').textContent = 'Log cleared...\n';
+        }
+
+        // Initialize UI
+        updateButtons();
+
+        // Send heartbeat every 30 seconds
+        setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const heartbeat = {
+                    type: 'heartbeat',
+                    data: { timestamp: Date.now() }
+                };
+                ws.send(JSON.stringify(heartbeat));
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

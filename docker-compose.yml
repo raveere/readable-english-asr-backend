@@ -1,0 +1,22 @@
+version: '3.8'
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - ./resources:/app/resources
+      - ./models:/app/models
+    depends_on:
+      - redis
+    environment:
+      - REDIS__HOST=redis
+      - REDIS__PORT=6379
+      - MODELS__MODEL_DIR=/app/models
+      - HOST=0.0.0.0
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"

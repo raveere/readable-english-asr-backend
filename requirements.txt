@@ -1,0 +1,25 @@
+starlette
+# Core FastAPI and web framework dependencies
+fastapi>=0.100.0
+uvicorn[standard]>=0.20.0
+python-multipart>=0.0.6
+
+# Configuration and validation
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Redis for session management and caching
+redis[hiredis]>=5.0.0
+
+# Audio processing and ASR
+
+numpy>=1.26.0
+
+# System monitoring for health checks
+psutil>=5.9.0
+
+
+rapidfuzz>=3.0.0
+metaphone>=0.6
+numpy>=1.21.0
+cachetools>=5.0.0
